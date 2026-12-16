@@ -52,10 +52,25 @@ one effective permission contract and must be selected atomically.
 
 ## Mode Mapping Contract
 
-At thread creation, resume and fork, YA sends `approvalsReviewer: "user"`.
-Codex 0.175.0 can otherwise send requests to its automatic reviewer before
-YA receives them. The YA handler applies standing rules and asks the user
-when the selected mode calls for a decision.
+At thread creation, resume, fork and every real `turn/start`, YA sends an
+explicit `approvalsReviewer`: `"auto_review"` for `auto` and `"user"` for every
+other mode. Eligible OpenAI sessions otherwise default to Codex's automatic
+reviewer, which would decide requests before YA receives them. With `"user"`,
+the YA handler applies standing rules and asks the user when the selected mode
+calls for a decision.
+
+`auto` is Codex's native automatic review (added to the app-server protocol in
+Codex 0.124): a prompted reviewer subagent approves or denies each escalation
+and reports its verdict through `item/autoApprovalReview/*` and
+`guardianWarning`. YA advertises `supportsAutoMode` on Codex models from CLI
+0.124 on (and when the version is unknown); Codex OSS models do not carry
+the flag. Thread start/resume responses echo the reviewer
+Codex applied; YA logs a warning when it differs from the requested one, and
+any request that still reaches YA is decided as in Ask. YA's own permission
+rules see only requests routed to YA. Verified 2026-12-16 with Codex 0.178.0
+and a ChatGPT account: under `user` an outside-workspace write produced
+`item/commandExecution/requestApproval`; under `auto_review` the reviewer
+approved it without a client request.
 
 For every new Codex thread and every real `turn/start`, the effective YA mode
 maps as follows:
@@ -66,7 +81,7 @@ maps as follows:
 | Accept edits (`acceptEdits`) | `on-request` | workspace-write | Recognized reads and file edits may be auto-approved; other elevated actions still ask. |
 | Plan (`plan`) | `on-request` | read-only | Planning/read actions may pass; mutation is not silently enabled. |
 | Bypass (`bypassPermissions`) | `never` | danger-full-access | Ordinary tool actions do not ask, subject to explicit deny rules and any outer YA sandbox. |
-| Unsupported `auto` | `on-request` | workspace-write | Resolve to effective Ask while preserving the saved all-provider `auto` preference. |
+| Auto (`auto`) | `on-request` | workspace-write | Codex's `auto_review` reviewer approves or denies escalations; requests that still reach YA are handled as in Ask. |
 
 Workspace-write must be rooted in the active Codex workspace/project.
 Structured turn policies must preserve the same writable-root, temporary-path,
@@ -351,8 +366,8 @@ The implementation has deterministic coverage for:
 
 - thread start and resume mapping every supported YA mode to both sides of the
   provider-native policy;
-- `turn/start` mapping Ask, Accept edits, Plan, Bypass, and unsupported `auto`
-  without an approval-only update;
+- `turn/start` mapping Ask, Accept edits, Plan, Bypass, and `auto` (with its
+  `auto_review` reviewer) without an approval-only update;
 - Ask to Bypass and Bypass to Ask on one live app-server process, with the same
   YA process id and Codex thread id;
 - provider-observed turn context agreeing with the requested next-turn mode;

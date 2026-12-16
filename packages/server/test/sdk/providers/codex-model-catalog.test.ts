@@ -24,6 +24,23 @@ describe("Codex model catalog", () => {
     expect(compareSemver("0.124.0", CODEX_CLI_GPT55_MIN_VERSION)).toBe(0);
   });
 
+  it("offers Auto only where Codex has the auto_review approvals reviewer", () => {
+    const autoFlags = (version: string | null) =>
+      getFallbackCodexModelsForCliVersion(version).map(
+        (model) => model.supportsAutoMode === true,
+      );
+    expect(autoFlags("0.123.9").some(Boolean)).toBe(false);
+    expect(autoFlags(CODEX_CLI_GPT55_MIN_VERSION).every(Boolean)).toBe(true);
+    expect(autoFlags(null).every(Boolean)).toBe(true);
+    expect(
+      normalizeCodexModelList([{ id: "gpt-6.3-astra" }], "0.178.0")[0],
+    ).toMatchObject({ supportsAutoMode: true });
+    expect(
+      normalizeCodexModelList([{ id: "gpt-5.2" }], "0.123.0")[0]
+        ?.supportsAutoMode,
+    ).toBeUndefined();
+  });
+
   it("selects fallback models supported by the installed CLI generation", () => {
     expect(
       getFallbackCodexModelsForCliVersion("0.123.9").map((model) => model.id),

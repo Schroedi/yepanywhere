@@ -261,6 +261,7 @@ export async function* startCodexUserTurn(
       turnStatus: turnResult.turn.status,
       permissionMode: turnPermissionMode,
       approvalPolicy: turnPolicy.approvalPolicy,
+      approvalsReviewer: turnPolicy.approvalsReviewer,
       sandboxPolicy: turnStartParams.sandboxPolicy,
     },
     "Started Codex app-server turn",

@@ -19,8 +19,10 @@ See also:
 
 `Auto` means provider-decided approval: the provider/model classifies each
 permission prompt and may approve it or ask the user. In current YA code this
-is exposed through model metadata, `ModelInfo.supportsAutoMode`, which Claude
-and Antigravity populate today. Within Claude, support is model-specific: live
+is exposed through model metadata, `ModelInfo.supportsAutoMode`, which Claude,
+Antigravity and Codex populate today. Codex maps `Auto` to its native
+`auto_review` approvals reviewer (see
+[codex-permission-mode](codex-permission-mode.md)). Within Claude, support is model-specific: live
 Claude SDK metadata or YA's fallback catalog must mark a model with
 `supportsAutoMode: true` before the UI offers `Auto` for that selected model.
 Antigravity marks every model when its runtime offers the native `auto` session
@@ -30,7 +32,7 @@ This makes the user's observation accurate with one precise wording: choosing
 `Auto` is an all-provider standing preference, not a provider-scoped default,
 but a selected model that lacks `supportsAutoMode` must resolve that preference
 to `Ask` (`default`) for display and launch. Switching from a Claude model that
-supports `Auto` to Codex, Grok, or a Claude model that lacks the flag should
+supports `Auto` to Codex OSS, Grok, or a Claude model that lacks the flag should
 therefore show `Ask` as the effective selection while preserving the saved
 preference as `Auto`.
 
@@ -42,7 +44,7 @@ equivalent is `Ask`, not `Bypass` and not a hidden provider-specific setting.
 ## Storage and launch rules
 
 - Store `permissionMode` once in `newSessionDefaults`; do not add provider-keyed
-  permission defaults merely because `Auto` is currently Claude-only.
+  permission defaults merely because `Auto` is supported by only some providers.
 - Filter the visible/effective mode by the selected model's capability. If the
   saved value is unsupported, render/use `default` (`Ask`) for that selection.
 - Preserve the raw saved value across provider/model switches. A provider switch

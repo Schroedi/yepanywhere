@@ -186,7 +186,11 @@ describe("provider runtime settings", () => {
       const threadParams = createThreadStartParams(
         getCodexConfigSource(),
         { cwd: "/tmp" },
-        { approvalPolicy: "on-request", sandbox: "workspace-write" },
+        {
+          approvalPolicy: "on-request",
+          sandbox: "workspace-write",
+          approvalsReviewer: "user",
+        },
       );
       if (daybreakEnabled === undefined) {
         expect(threadParams).not.toHaveProperty("daybreakEnabled");

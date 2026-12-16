@@ -534,6 +534,20 @@ export class CodexSession {
     if (threadResult.sandbox?.type === "workspaceWrite") {
       runtimeState.workspaceWriteSandboxPolicy = threadResult.sandbox;
     }
+    if (
+      threadResult.approvalsReviewer &&
+      threadResult.approvalsReviewer !== policy.approvalsReviewer
+    ) {
+      // Codex may not honor auto_review for every account; approvals then
+      // reach YA's handler, which asks the user for anything unrecognized.
+      log.warn(
+        {
+          requested: policy.approvalsReviewer,
+          effective: threadResult.approvalsReviewer,
+        },
+        "Codex applied a different approvals reviewer than requested",
+      );
+    }
     // Codex refuses requests before initialize; controls wait for this.
     this.markThreadReady();
     failureTrace.sessionId = sessionId;
@@ -542,6 +556,8 @@ export class CodexSession {
         sessionId,
         permissionMode: initialPermissionMode,
         approvalPolicy: policy.approvalPolicy,
+        approvalsReviewer: policy.approvalsReviewer,
+        effectiveApprovalsReviewer: threadResult.approvalsReviewer ?? null,
         sandbox: policy.sandbox,
         policyOverrides: {
           approvalPolicy: CODEX_POLICY_OVERRIDES.approvalPolicy,

@@ -11,6 +11,7 @@ import type {
   TurnStartParams,
 } from "./codex-protocol/index.js";
 import type { CollaborationMode } from "./codex-protocol/generated/CollaborationMode.js";
+import type { ApprovalsReviewer as CodexApprovalsReviewer } from "./codex-protocol/generated/v2/ApprovalsReviewer.js";
 import type { SandboxPolicy as CodexSandboxPolicy } from "./codex-protocol/generated/v2/SandboxPolicy.js";
 import type { CodexAppServerClient } from "./codex-app-server-client.js";
 import { getOptionalString } from "./codex-item-conversion.js";
@@ -33,6 +34,11 @@ export const CODEX_POLICY_OVERRIDES: {
 export interface CodexThreadPolicy {
   approvalPolicy: CodexAskForApproval;
   sandbox: CodexSandboxMode;
+  /**
+   * Who answers Codex approval requests. YA's `auto` mode is Codex's own
+   * `auto_review` subagent; every other mode routes requests to YA (`user`).
+   */
+  approvalsReviewer: CodexApprovalsReviewer;
 }
 
 export type CodexThreadTurn = ThreadReadResponse["thread"]["turns"][number];
@@ -45,10 +51,14 @@ interface CodexForkAnchor {
 export function mapPermissionModeToThreadPolicy(
   permissionMode?: StartSessionOptions["permissionMode"],
 ): CodexThreadPolicy {
-  const applyOverrides = (policy: CodexThreadPolicy): CodexThreadPolicy => ({
+  const applyOverrides = (
+    policy: Omit<CodexThreadPolicy, "approvalsReviewer">,
+    approvalsReviewer: CodexApprovalsReviewer = "user",
+  ): CodexThreadPolicy => ({
     approvalPolicy:
       CODEX_POLICY_OVERRIDES.approvalPolicy ?? policy.approvalPolicy,
     sandbox: CODEX_POLICY_OVERRIDES.sandbox ?? policy.sandbox,
+    approvalsReviewer,
   });
 
   if (permissionMode === "bypassPermissions") {
@@ -65,18 +75,19 @@ export function mapPermissionModeToThreadPolicy(
     });
   }
 
-  return applyOverrides({
-    approvalPolicy: "on-request",
-    sandbox: "workspace-write",
-  });
+  return applyOverrides(
+    {
+      approvalPolicy: "on-request",
+      sandbox: "workspace-write",
+    },
+    permissionMode === "auto" ? "auto_review" : "user",
+  );
 }
 
 export function normalizePermissionMode(
   permissionMode?: StartSessionOptions["permissionMode"],
 ): PermissionMode {
-  return permissionMode && permissionMode !== "auto"
-    ? permissionMode
-    : "default";
+  return permissionMode ?? "default";
 }
 
 function mapThreadSandboxToTurnSandbox(
@@ -205,7 +216,7 @@ export function buildThreadPermissionParams(
 ): Pick<ThreadStartParams, "approvalPolicy" | "approvalsReviewer" | "sandbox"> {
   return {
     approvalPolicy: policy.approvalPolicy,
-    approvalsReviewer: "user",
+    approvalsReviewer: policy.approvalsReviewer,
     sandbox: policy.sandbox,
   };
 }
@@ -229,10 +240,16 @@ export function createCodexEffortResetMode(
 export function buildTurnPermissionParams(
   policy: CodexThreadPolicy | null,
   workspaceWriteSandboxPolicy: CodexSandboxPolicy | null = null,
-): Partial<Pick<TurnStartParams, "approvalPolicy" | "sandboxPolicy">> {
+): Partial<
+  Pick<
+    TurnStartParams,
+    "approvalPolicy" | "approvalsReviewer" | "sandboxPolicy"
+  >
+> {
   if (!policy) return {};
   return {
     approvalPolicy: policy.approvalPolicy,
+    approvalsReviewer: policy.approvalsReviewer,
     sandboxPolicy: mapThreadSandboxToTurnSandbox(
       policy.sandbox,
       workspaceWriteSandboxPolicy,

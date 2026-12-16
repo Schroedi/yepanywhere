@@ -7038,17 +7038,19 @@ describe("CodexProvider Event Normalization", () => {
     expect(params).not.toHaveProperty("summary");
   });
 
-  it("pairs every turn approval override with its native sandbox policy", () => {
+  it("pairs every turn approval override with its native sandbox policy and reviewer", () => {
     const provider = codexThreadParams as unknown as {
       normalizePermissionMode: (permissionMode?: string) => string;
       mapPermissionModeToThreadPolicy: (permissionMode?: string) => {
         approvalPolicy: string;
         sandbox: string;
+        approvalsReviewer?: string;
       };
       buildTurnPermissionParams: (
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
         workspaceWriteSandboxPolicy?: Record<string, unknown>,
       ) => Record<string, unknown>;
@@ -7073,6 +7075,7 @@ describe("CodexProvider Event Normalization", () => {
         effectiveMode: "default",
         params: {
           approvalPolicy: "on-request",
+          approvalsReviewer: "user",
           sandboxPolicy: {
             type: "workspaceWrite",
             writableRoots: [],
@@ -7087,6 +7090,7 @@ describe("CodexProvider Event Normalization", () => {
         effectiveMode: "acceptEdits",
         params: {
           approvalPolicy: "on-request",
+          approvalsReviewer: "user",
           sandboxPolicy: {
             type: "workspaceWrite",
             writableRoots: [],
@@ -7101,6 +7105,7 @@ describe("CodexProvider Event Normalization", () => {
         effectiveMode: "plan",
         params: {
           approvalPolicy: "on-request",
+          approvalsReviewer: "user",
           sandboxPolicy: { type: "readOnly", networkAccess: false },
         },
       },
@@ -7109,14 +7114,16 @@ describe("CodexProvider Event Normalization", () => {
         effectiveMode: "bypassPermissions",
         params: {
           approvalPolicy: "never",
+          approvalsReviewer: "user",
           sandboxPolicy: { type: "dangerFullAccess" },
         },
       },
       {
         mode: "auto",
-        effectiveMode: "default",
+        effectiveMode: "auto",
         params: {
           approvalPolicy: "on-request",
+          approvalsReviewer: "auto_review",
           sandboxPolicy: {
             type: "workspaceWrite",
             writableRoots: [],
@@ -7179,6 +7186,7 @@ describe("CodexProvider Event Normalization", () => {
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
       ) => Record<string, unknown>;
     };
@@ -7186,6 +7194,7 @@ describe("CodexProvider Event Normalization", () => {
       mapPermissionModeToThreadPolicy: (permissionMode?: string) => {
         approvalPolicy: string;
         sandbox: string;
+        approvalsReviewer?: string;
       };
     };
     const bypassPolicy =
@@ -7193,7 +7202,11 @@ describe("CodexProvider Event Normalization", () => {
 
     const start = provider.createThreadStartParams(
       { model: "gpt-5.2-codex", cwd: "/tmp" },
-      { approvalPolicy: "on-request", sandbox: "workspace-write" },
+      {
+        approvalPolicy: "on-request",
+        sandbox: "workspace-write",
+        approvalsReviewer: "user",
+      },
     );
     const bypassStart = provider.createThreadStartParams(
       { model: "gpt-5.5", cwd: "/tmp" },
@@ -7225,6 +7238,7 @@ describe("CodexProvider Event Normalization", () => {
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
         experimentalApiEnabled?: boolean,
       ) => Record<string, unknown>;
@@ -7237,7 +7251,11 @@ describe("CodexProvider Event Normalization", () => {
         cwd: "/tmp",
       },
       "thread-1",
-      { approvalPolicy: "on-request", sandbox: "workspace-write" },
+      {
+        approvalPolicy: "on-request",
+        sandbox: "workspace-write",
+        approvalsReviewer: "user",
+      },
     );
 
     expect(resume).toMatchObject({
@@ -7259,6 +7277,7 @@ describe("CodexProvider Event Normalization", () => {
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
         experimentalApiEnabled?: boolean,
       ) => Record<string, unknown>;
@@ -7271,7 +7290,11 @@ describe("CodexProvider Event Normalization", () => {
         cwd: "/tmp",
       },
       "thread-1",
-      { approvalPolicy: "on-request", sandbox: "workspace-write" },
+      {
+        approvalPolicy: "on-request",
+        sandbox: "workspace-write",
+        approvalsReviewer: "user",
+      },
       true,
     );
 
@@ -7491,6 +7514,7 @@ describe("CodexProvider Event Normalization", () => {
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
         experimentalApiEnabled?: boolean,
       ) => Record<string, unknown>;
@@ -7506,6 +7530,7 @@ describe("CodexProvider Event Normalization", () => {
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
       ) => Record<string, unknown>;
       createTurnStartParams: (
@@ -7522,11 +7547,19 @@ describe("CodexProvider Event Normalization", () => {
 
     const start = provider.createThreadStartParams(
       { model: "gpt-5.4-codex", cwd: "/tmp", effort: "max" },
-      { approvalPolicy: "on-request", sandbox: "workspace-write" },
+      {
+        approvalPolicy: "on-request",
+        sandbox: "workspace-write",
+        approvalsReviewer: "user",
+      },
     );
     const startXhigh = provider.createThreadStartParams(
       { model: "gpt-5.4-codex", cwd: "/tmp", effort: "xhigh" },
-      { approvalPolicy: "on-request", sandbox: "workspace-write" },
+      {
+        approvalPolicy: "on-request",
+        sandbox: "workspace-write",
+        approvalsReviewer: "user",
+      },
     );
     const resume = provider.createThreadResumeParams(
       {
@@ -7536,11 +7569,19 @@ describe("CodexProvider Event Normalization", () => {
         effort: "high",
       },
       "thread-1",
-      { approvalPolicy: "on-request", sandbox: "workspace-write" },
+      {
+        approvalPolicy: "on-request",
+        sandbox: "workspace-write",
+        approvalsReviewer: "user",
+      },
     );
     const omitted = provider.createThreadStartParams(
       { model: "gpt-5.4-codex", cwd: "/tmp" },
-      { approvalPolicy: "on-request", sandbox: "workspace-write" },
+      {
+        approvalPolicy: "on-request",
+        sandbox: "workspace-write",
+        approvalsReviewer: "user",
+      },
     );
     const disabled = provider.createThreadStartParams(
       {
@@ -7549,7 +7590,11 @@ describe("CodexProvider Event Normalization", () => {
         effort: "high",
         thinking: { type: "disabled" },
       },
-      { approvalPolicy: "on-request", sandbox: "workspace-write" },
+      {
+        approvalPolicy: "on-request",
+        sandbox: "workspace-write",
+        approvalsReviewer: "user",
+      },
     );
     const turn = provider.createTurnStartParams("thread-1", "hello", {
       model: "gpt-5.4-codex",
@@ -7602,6 +7647,7 @@ describe("CodexProvider Event Normalization", () => {
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
       ) => { config?: Record<string, unknown> };
       createThreadResumeParams: (
@@ -7614,6 +7660,7 @@ describe("CodexProvider Event Normalization", () => {
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
       ) => { config?: Record<string, unknown> };
     };
@@ -7662,6 +7709,7 @@ describe("CodexProvider Event Normalization", () => {
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
       ) => Record<string, unknown>;
       createThreadResumeParams: (
@@ -7675,6 +7723,7 @@ describe("CodexProvider Event Normalization", () => {
         policy: {
           approvalPolicy: string;
           sandbox: string;
+          approvalsReviewer?: string;
         },
       ) => Record<string, unknown>;
       createTurnStartParams: (
@@ -7688,7 +7737,11 @@ describe("CodexProvider Event Normalization", () => {
       ) => Record<string, unknown>;
     };
 
-    const policy = { approvalPolicy: "on-request", sandbox: "workspace-write" };
+    const policy = {
+      approvalPolicy: "on-request",
+      sandbox: "workspace-write",
+      approvalsReviewer: "user",
+    };
     const defaultStart = provider.createThreadStartParams(
       { model: "gpt-5.5", cwd: "/tmp" },
       policy,

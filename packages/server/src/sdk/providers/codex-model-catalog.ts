@@ -280,9 +280,26 @@ function splitSemver(version: string): { parts: number[]; pre: string | null } {
   };
 }
 
+/**
+ * YA `auto` maps to Codex's `approvalsReviewer: "auto_review"`, added to the
+ * app-server protocol in Codex 0.124. An unknown version is assumed current.
+ */
+export function supportsCodexAutoReview(cliVersion: string | null): boolean {
+  return (
+    !cliVersion || compareSemver(cliVersion, CODEX_CLI_GPT55_MIN_VERSION) >= 0
+  );
+}
+
 export function getFallbackCodexModelsForCliVersion(
   version: string | null,
 ): ModelInfo[] {
+  const models = selectFallbackCodexModels(version);
+  return supportsCodexAutoReview(version)
+    ? models.map((model) => ({ ...model, supportsAutoMode: true }))
+    : models;
+}
+
+function selectFallbackCodexModels(version: string | null): ModelInfo[] {
   if (version && compareSemver(version, CODEX_CLI_GPT55_MIN_VERSION) < 0) {
     return LEGACY_FALLBACK_CODEX_MODELS;
   }
@@ -340,6 +357,9 @@ export function normalizeCodexModelList(
           ? { supportsPersonality: model.supportsPersonality }
           : {}),
         ...normalizeModelServiceTierMetadata(model),
+        ...(supportsCodexAutoReview(cliVersion)
+          ? { supportsAutoMode: true }
+          : {}),
       },
       serverIndex,
     });
